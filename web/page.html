@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>리버시</title><link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="리버시 is a Reversi game with a strong engine that runs in the browser. A person plays ten animal opponents of rising strength on felt, jade, walnut or night-sky boards where 3D discs flip over, plays a friend on one device or at the same link, takes 40 lessons, solves puzzles, daily problems and their own past mistakes, and gets a coach and a written review. It tracks wins and badges. Gardenia yellow look. Also known as 리버시, reversi, a classic disc flipping board game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+/* 치자 물들인 모시 바탕 + 먹색 단추 + 다홍 표시. 두 테마 모두 같은 팔레트 */
+:root{color-scheme:light;--bg:#efb832;--deep:#ffe08c;--line:#a97708;--ink:#1d1708;--soft:#5b4508;--go:#1d1a17;--on:#fff6dc;--red:#b3240c;
+--body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;--head:"Hahmlet","Batang","Nanum Myeongjo",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{word-break:keep-all;overflow-wrap:anywhere;background:repeating-linear-gradient(0deg,#ffffff1f 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#8a5a0014 0 1px,#0000 1px 3px),var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+html[data-tongue=ja]{--head:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}html[data-tongue=zh]{--head:"Noto Serif SC","Songti SC","SimSun",serif}
+html[data-tongue=ja] body{font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI","Meiryo","IBM Plex Sans KR",sans-serif;word-break:normal;word-break:auto-phrase;line-break:strict}
+html[data-tongue=zh] body{font-family:"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei","IBM Plex Sans KR",sans-serif;word-break:normal;line-break:strict}
+html[data-tongue=en] body{word-break:normal;overflow-wrap:break-word;font-family:"IBM Plex Sans KR","Segoe UI",system-ui,sans-serif}
+h1,h2{font-family:var(--head);font-weight:800;line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button,summary,label,select{touch-action:manipulation}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--deep);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button.go{background:var(--go);color:var(--on);border-color:var(--go);font-weight:600}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1200px;margin:auto;padding:14px 16px 32px;display:grid;gap:12px 32px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:34px;white-space:nowrap}header span{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#play{width:100%;margin:0 auto;align-self:start}
+.who{display:flex;align-items:center;gap:8px;min-height:48px;padding:2px}
+.who .dot{width:32px;height:32px;flex:none;border-radius:50%;box-shadow:0 2px 3px #5a3b0088}
+.d0{background:radial-gradient(circle at 38% 32%,#55565c,#17181b 62%)}.d1{background:radial-gradient(circle at 38% 32%,#fff,#dcd9cd 75%)}
+.who b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who em{font-style:normal}.who i{font-style:normal;color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .t{margin-left:auto;padding:3px 12px;border-radius:99px;font-size:14px;white-space:nowrap;visibility:hidden}
+.who.on .t{visibility:visible;background:var(--go);color:var(--on);font-weight:600}
+.who strong{font:800 32px/1 var(--head);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+#wrap{position:relative;display:flex;gap:8px}
+#bar{width:12px;border-radius:6px;overflow:hidden;background:#fbfaf4;flex:none;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 0 0 1px #5a3b00}
+#bar.flip{justify-content:flex-start}
+#bar div{background:#17181b;height:50%;transition:height .4s}
+#board{position:relative;flex:1;aspect-ratio:1000/1030;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;-webkit-touch-callout:none;border-radius:18px;filter:drop-shadow(0 14px 12px #6b450099)}
+#board>*{position:absolute;inset:0;width:100%;height:100%;display:block}#board>canvas,#board>svg{pointer-events:none}
+#mk{transition:opacity .16s}#mk.wait{opacity:0;transition:none}
+#board.ptr{outline:0}
+#toast{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 clamp(38px,10vw,84px) var(--head);color:#fff;-webkit-text-stroke:12px #1d1a17;paint-order:stroke fill;opacity:0}
+#toast.show{animation:pop 1.2s both}
+@keyframes pop{0%{opacity:0;transform:scale(1.5)}18%,70%{opacity:1;transform:none}100%{opacity:0}}
+#end{position:absolute;inset:auto 8% 6%;background:var(--deep);border:2px solid var(--ink);border-radius:12px;padding:18px;text-align:center;box-shadow:0 16px 40px #3a2500a6}
+#end h2{font-size:32px}#end p{margin:8px 0 14px}
+#end div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+</style>
+<style>
+#home,#stat{max-width:1200px;margin:auto;padding:14px 16px 40px}
+#poster{position:relative;border-radius:20px;overflow:hidden;background:#17804a;display:grid;align-items:end;min-height:min(56dvh,470px);box-shadow:inset 0 0 0 10px #171211,0 14px 14px #6b450077}
+#disco{position:absolute;inset:0;width:100%;height:100%}
+#card{position:relative;margin:26px;padding:20px 22px;background:var(--bg);border-radius:14px;width:min(430px,calc(100% - 52px));display:grid;gap:12px;box-shadow:0 12px 30px #00000073}
+#card h1{font-size:clamp(46px,9vw,72px);line-height:1}#card p{margin:0}#hsub{color:var(--soft)}#hsub:empty{display:none}
+.hb{display:flex;gap:8px;flex-wrap:wrap}.hb button{flex:1 1 130px;min-height:52px;font-size:18px}
+#meet{display:grid;gap:8px}#meet button{text-align:left;min-height:52px;font-weight:600}
+#menu{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0 30px}#menu button{display:grid;gap:2px;align-content:center;text-align:left;padding:14px 16px;min-height:84px}#menu b{font:800 20px var(--head)}#menu span{font-size:14px;color:var(--soft)}
+#home h2,#stat h2{font-size:24px;margin:0 0 10px}#home h2 small,#stat h2 small{font-family:var(--body);font-weight:400;font-size:16px;color:var(--soft)}
+.face{display:block;width:100%;border-radius:50%}
+#ladder{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}#ladder button{border:0;background:none;padding:6px 2px;display:grid;gap:3px;justify-items:center;border-radius:12px}#ladder button:hover{background:#ffe08c88}#ladder .face{max-width:104px}#ladder small{font-size:13px;color:var(--soft)}#ladder b{white-space:nowrap}#ladder .won .face{box-shadow:0 0 0 4px #17804a}#ladder .nxt{background:var(--deep)}
+#foot{margin-top:26px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--soft);font-size:14px}#foot button{background:none}.lang select{min-height:44px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+#medal{position:fixed;z-index:20;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--go);color:var(--on);padding:10px 20px 10px 12px;border-radius:99px;box-shadow:0 10px 30px #3a2500a6;animation:drop .4s both;max-width:calc(100vw - 20px)}#medal svg{width:52px;flex:none}#medal b{display:block;font-size:18px}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-30px)}}
+#nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 30px}#nums div{background:var(--deep);border-radius:12px;padding:16px;display:grid;gap:2px}#nums strong{font:800 34px/1.1 var(--head)}#nums span{color:var(--soft)}
+#stat header h1{font-size:36px}#cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px 40px}#stat ul{list-style:none;margin:0;padding:0}
+#versus{background:var(--deep);border-radius:12px;padding:6px 14px!important}#versus li{display:grid;grid-template-columns:42px 66px 1fr auto;gap:12px;align-items:center;padding:7px 0}#versus li+li{border-top:1px solid #e0a92f}.wl{height:10px;border-radius:9px;background:linear-gradient(var(--go) 0 0) 0/var(--w) 100% no-repeat #e0a92f}#versus small{font-size:14px;min-width:64px;text-align:right}
+#bads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}#bads li{display:grid;justify-items:center;text-align:center;gap:2px;font-size:14px;color:var(--soft);align-content:start}#bads svg{width:64px}#bads b{color:var(--ink);font-size:16px}#bads li:not(.on){opacity:.72}
+#bk{margin-top:32px;border-top:1px solid var(--line);padding-top:18px}#bk p{margin:0 0 10px;max-width:60ch}
+.av{position:relative;width:48px;flex:none}.av .dot{position:absolute;right:-5px;bottom:-2px;width:20px!important;height:20px!important}
+.who i.sp{background:#fff8e0;color:var(--ink);border-radius:12px 12px 12px 3px;padding:4px 11px;font-size:15px}
+.who:not(.on) .t{display:none}.who:not(.on) strong,.who:not(.on) time{margin-left:auto}.who:not(.on) time+strong{margin-left:0}.who:has(.sp) em{display:none}
+@media(min-width:1500px) and (min-height:760px){#home,#stat{max-width:1560px}#poster{min-height:560px}#ladder .face{max-width:132px}}
+.who time{font-variant-numeric:tabular-nums;font-weight:600;font-size:18px;padding:2px 8px;border-radius:6px;background:var(--deep)}.who time.low{background:var(--red);color:#fff}
+#lvs button{gap:2px;justify-items:center;padding:5px 2px}#lvs .face{width:min(46px,100%)}#lvs .won .face{box-shadow:0 0 0 3px #17804a}
+#info h3{margin:16px 0 4px;font-size:17px}#info p{margin:0 0 8px}#info pre{white-space:pre-wrap;font-size:13px;background:#fff0bf;padding:10px;border-radius:8px;max-height:200px;overflow:auto}
+@media(max-width:360px){#ladder b{font-size:13px}#ladder small,#lvs button small{font-size:11.5px}.seg label{font-size:14px;padding:2px}}
+@media(max-width:899px){#menu{grid-template-columns:repeat(2,minmax(0,1fr))}#menu button:first-child{grid-column:1/-1}#ladder{grid-template-columns:repeat(5,minmax(0,1fr))}#cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:599px){#home,#stat{padding:8px 10px 30px}#poster{min-height:auto;padding-top:min(26dvh,190px);box-shadow:inset 0 0 0 7px #171211,0 10px 10px #6b450077}#card{margin:14px;width:auto;padding:16px}#menu{margin:14px 0 22px;gap:8px}#menu button{min-height:70px;padding:10px 14px}#ladder{gap:4px}#nums{grid-template-columns:repeat(2,minmax(0,1fr))}.av{width:40px}.who i.sp{font-size:14px;padding:3px 9px}}
+@media(max-height:520px) and (min-aspect-ratio:1001/1000){#poster{min-height:calc(100dvh - 24px)}#card{margin:14px 20px;padding:14px 18px;gap:8px}#card h1{font-size:38px}#card:has(#meet:not([hidden])){width:min(680px,calc(100% - 40px))}#meet{grid-template-columns:1fr 1fr}.av{width:30px}.av .dot{width:14px!important;height:14px!important}.who time{font-size:15px;padding:0 5px}}
+</style>
+<div id="medal" role="status" hidden></div>
+<section id="home">
+ <div id="poster"><canvas id="disco" aria-hidden="true"></canvas><div id="card"><h1>리버시</h1><p>끼우고 뒤집는 돌 놀이. 오늘은 누가 이길까요?</p>
+  <div id="meet" hidden><button data-m="0" class="go">처음이에요. 두는 법부터 배울래요</button><button data-m="1">규칙은 알아요. 삐약이와 둘래요</button><button data-m="4">조금 둬 봤어요. 나비와 둘래요</button><button data-m="7">자신 있어요. 꾀돌이와 둘래요</button></div>
+  <p id="hsub"></p><div class="hb"><button id="hplay" class="go">바로 두기</button><button id="hnew">새 대국</button></div></div></div>
+ <nav id="menu"><button id="learn"><b>강의</b><span id="hles"></span></button><button id="hdayb"><b>오늘의 세 문제</b><span id="hday"></span></button><button id="net"><b>함께 두기</b><span>주소만 보내면 마주 앉습니다</span></button><button id="open"><b>기보함</b><span id="hlib"></span></button><button id="hstat"><b>내 기록</b><span id="hrec"></span></button></nav>
+ <h2>상대 고르기</h2><div id="ladder"></div>
+ <div id="foot"><button id="hinfo">게임 정보와 개인정보</button><span>© 2026 리버시</span></div>
+</section>
+<section id="stat" hidden><header><h1>내 기록</h1><button id="sclose">홈</button></header><div id="nums"></div>
+ <div id="cols"><div><h2>상대별 전적</h2><ul id="versus"></ul></div><div><h2>배지 <small id="bcount"></small></h2><ul id="bads"></ul></div></div>
+ <div id="bk"><h2>기록 옮기기</h2><p>전적, 배지, 강의 진도, 기보를 파일 하나로 만들어 다른 기기로 옮길 수 있습니다. 불러오면 지금 기기의 기록을 덮어씁니다.</p><div class="tools"><button id="bkOut">파일로 내보내기</button><label class="pick">파일에서 불러오기<input type="file" id="bkIn" accept=".json,application/json"></label></div><p id="bkMsg" role="status"></p></div>
+</section>
+<main id="main" hidden>
+<header><h1>리버시</h1><span><button id="homeb">홈</button><button id="new" class="go">새 대국</button></span></header>
+<section id="play" aria-label="놀이판">
+ <div class="who" id="top"></div>
+ <div id="wrap"><div id="bar" title="형세: 검은 부분이 길수록 흑이 유리"><div></div></div>
+  <div id="board" role="application" tabindex="0" aria-label="놀이판. 화살표 키로 자리를 옮기고 엔터로 둡니다."><img id="bg" alt="" draggable="false"><canvas id="cv"></canvas><svg id="ov" viewBox="0 0 1000 1030" aria-hidden="true"><g id="rim"></g><g id="mk"></g></svg></div>
+  <div id="toast" aria-hidden="true"></div>
+  <div id="end" hidden><h2></h2><p></p><div><button id="endNew" class="go">한 판 더</button><button id="endLv" hidden></button><button id="endReview">복기하기</button><button id="endClose">닫기</button></div></div>
+ </div>
+ <div class="who" id="bot"></div>
+</section>
+<style>
+#side,.col{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
+#say{min-height:54px;margin:0;font-size:18px;display:flex;align-items:center;text-wrap:pretty}
+#recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#recs button{padding:4px;line-height:1.25}#recs b{display:block}#recs small{font-size:13px;color:var(--soft)}#recs .wide{grid-column:1/-1;min-height:44px}#recs p{grid-column:1/-1;margin:0;font-size:14px;color:var(--soft)}
+#why{background:var(--deep);border-radius:8px;padding:14px}#why p{margin:0 0 8px}
+#whyBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}#whyBtns button:not(.go),#tip button:not(.go){background:#fff0bf}
+#acts,#nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+#acts button,#nav button{padding:0 4px}
+#log{height:176px;overflow-y:auto;background:var(--deep);border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:2px 4px;position:relative}
+#log button{min-height:36px;border:0;background:none;text-align:left;padding:0 6px;border-radius:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#log button::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#17181b;box-shadow:0 0 0 1px #17181b}#log .w::before{background:#fff}#log .cur::before{box-shadow:0 0 0 1.5px #fff6dc}
+#log button:hover{background:#ffd05a}#log .cur{background:var(--go)!important;color:var(--on);font-weight:600}
+#log em{font-style:normal;color:var(--red);font-weight:600;margin-left:4px}#log .cur em{color:#ffb39c}
+#coach{background:#fff3c9;border:2px solid var(--red);border-radius:12px;padding:14px}#coach h2{font-size:22px;margin-bottom:6px}#coach p{margin:0 0 6px}.cb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cb button{flex:1 1 130px}
+#sum{background:var(--deep);border-radius:8px;padding:14px;display:grid;gap:4px}#sum h2{font-size:20px;margin-bottom:4px}#sum h3{margin:8px 0 0;font-size:16px}#sum p{margin:0 0 6px;font-size:14px;color:var(--soft)}#sum button{text-align:left;padding:8px 12px;margin-top:6px;background:#fff0bf}
+.ph{display:grid;grid-template-columns:52px 1fr 66px;gap:8px;align-items:center}.ph span{height:10px;border-radius:9px;background:#e0a92f;overflow:hidden}.ph i{display:block;height:100%;background:var(--go);border-radius:9px}.ph small{text-align:right;font-size:14px}
+.day{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-weight:600}.day small{font-weight:400;font-size:14px;color:var(--soft)}
+#graph{width:100%;height:104px;display:block;background:var(--deep);border-radius:8px;cursor:pointer}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 18px}
+#opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}.chk{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:#1d1a17}
+details{border-top:1px solid var(--line);padding-top:6px}summary::-webkit-details-marker{display:none}summary::after{content:'';margin-left:auto;margin-right:6px;width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .15s}details[open]>summary::after{transform:rotate(225deg)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+details p,details li{margin:0 0 8px}details ul{padding-left:20px;margin:0}
+a{color:inherit}#opts select{min-height:44px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+#main>header h1{font-size:30px}#main>header button{padding:0 10px}
+</style>
+<style>
+#lesson{display:none}
+.learn #side>*:not(#lesson),.learn #main>header{display:none!important}
+.learn #lesson{display:grid;gap:14px;align-content:start}
+#lesson header{align-items:flex-start}#ltitle{font-size:26px;line-height:1.25}
+.track{height:8px;border-radius:9px;background:#c98f12;overflow:hidden}.track i{display:block;height:100%;background:var(--go);border-radius:9px;transition:width .3s}
+#ltext{font-size:18px;line-height:1.65}#ltext p{margin:0 0 12px;text-wrap:pretty}#ltext b,#lmsg b{font-weight:600;background:#fff3c9;border-radius:4px;padding:0 4px}#ltext .q{font-weight:600}
+#lmsg{margin:0;padding:12px 14px;border-radius:8px;background:var(--deep)}#lmsg.ok{background:#0f5a34;color:#fff}#lmsg.no{background:#8c1f0a;color:#fff}#lmsg.ok b,#lmsg.no b{background:#ffffff2b}
+#lbtn{display:flex;flex-wrap:wrap;gap:8px}#lbtn>button{flex:1 1 auto}#lbtn .mv{display:flex;gap:8px;flex:1 1 100%}#lbtn .mv button{flex:1}
+</style>
+<section id="side">
+ <div id="lesson"><header><h2 id="ltitle"></h2><button id="lexit">목록</button></header><div class="track" aria-hidden="true"><i id="lfill"></i></div><div id="ltext" aria-live="polite"></div><p id="lmsg" role="status" hidden></p><div id="lbtn"></div><small id="lcount"></small></div>
+ <style>
+ #table{background:var(--deep);border-radius:12px;padding:14px;display:grid;gap:10px}#table h2{font-size:22px}#table p{margin:0}
+ #seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}#seats div{border:1px dashed var(--line);border-radius:8px;padding:8px 10px}#seats .in{border-style:solid;background:#fff0bf}#seats b,#seats span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seats span{font-size:14px;color:var(--soft)}
+ #tbtn,#emo{display:flex;flex-wrap:wrap;gap:8px}#tbtn button{flex:1 1 auto}#emo button{min-height:44px;font-size:15px;padding:0 10px;background:#fff0bf}
+ </style>
+ <div class="col" id="cA">
+ <div id="table" hidden><h2>함께 두기</h2><p id="tstat" role="status"></p><div id="seats"></div><div id="tbtn"><button id="tgo" class="go">시작하기</button><button id="tinv">초대하기</button><button id="tout">나가기</button></div><div id="emo"></div></div>
+ <p id="say" role="status" aria-live="polite">엔진을 준비하고 있습니다…</p>
+ <div id="coach" hidden><div id="coachText" role="alert"></div><div class="cb"><button id="cRe" class="go">무르고 다시 두기</button><button id="cGo">그대로 두기</button></div></div>
+ <div id="why" hidden><div id="whyText"></div><div id="whyBtns"><button id="seeBad">둔 수의 뒷일 보기</button><button id="seeGood">좋은 수순 보기</button><button id="lineBack" class="go">원래 장면으로</button><button id="nextBad">다음 실수</button></div></div>
+ <div id="acts"><button id="undo">무르기</button><button id="hint">훈수</button><button id="resign">기권</button></div>
+ <div id="recs" hidden></div>
+ <div id="log" aria-label="기보"></div>
+ <div id="nav"><button data-n="first">처음</button><button data-n="prev">이전</button><button data-n="next">다음</button><button data-n="last">마지막</button></div>
+ <button id="back" class="go" hidden>두던 판으로 돌아가기</button>
+ <button id="fork" hidden>이 장면부터 다시 두기</button>
+ <button id="review">복기 분석</button>
+ <svg id="graph" hidden role="img" aria-label="형세 그래프"></svg>
+ <div id="sum" hidden></div>
+ <button id="day" class="day"></button>
+ </div>
+ <div class="col" id="cB">
+ <details id="set"><summary>설정</summary><fieldset id="opts"></fieldset></details>
+ <details><summary>규칙</summary><ul>
+  <li>흑이 먼저 둡니다. 내 돌 사이에 상대 돌을 <b>끼우는 자리</b>에만 둘 수 있고, 끼인 돌은 모두 내 색으로 뒤집힙니다.</li>
+  <li>가로, 세로, 대각선 여덟 방향을 한꺼번에 뒤집습니다. 새로 뒤집힌 돌 때문에 또 뒤집히지는 않습니다.</li>
+  <li>둘 곳이 없으면 저절로 쉬고 상대가 이어서 둡니다. 둘 다 둘 곳이 없으면 끝입니다.</li>
+  <li>끝났을 때 돌이 많은 쪽이 이깁니다. 빈칸이 남으면 이긴 쪽 몫으로 셉니다.</li>
+  <li><b>접어 주기</b>는 흑이 귀 돌을 미리 놓고 시작하는 방식입니다. 실력 차이가 클 때 씁니다.</li></ul></details>
+ <details><summary>용어</summary><ul><li><b>귀</b>: 네 귀퉁이. 여기 놓은 돌은 뒤집히지 않습니다.</li><li><b>X자리</b>: 귀에 대각선으로 붙은 자리(b2, g2, b7, g7). <b>C자리</b>: 귀 옆 변의 자리(a2, b1 등).</li><li><b>단단한 돌</b>: 남은 수순에서 절대 뒤집히지 않는 돌.</li><li><b>바깥돌</b>: 빈칸과 맞닿은 돌. 적을수록 좋습니다.</li><li><b>조용한 수</b>: 안쪽 돌만 조금 뒤집어 상대가 둘 곳을 늘려 주지 않는 수.</li><li><b>쐐기</b>: 변에 놓인 상대 돌 두 개 사이로 들어가는 수.</li><li><b>날개</b>: 귀가 비었는데 변에 다섯 개가 한쪽으로 치우친 약한 모양.</li><li><b>홀짝</b>: 빈칸 구역이 홀수인지 짝수인지. 마지막에 둘 사람을 정합니다.</li></ul></details>
+ </div>
+</section>
+<style>
+#tip{z-index:5;background:var(--deep);border:2px solid var(--ink);border-radius:12px;padding:14px;align-self:start;box-shadow:0 16px 40px #3a250088}
+#tip h2{font-size:24px;margin:12px 0 2px}#tip h3{margin:12px 0 6px;font-size:16px}#tip .pc{margin:0;color:var(--soft)}
+#tip ul{margin:8px 0;padding-left:20px}#tip li{margin-bottom:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:0 10px;font-size:15px}#tip .tabs .on{background:var(--go);color:var(--on);font-weight:600}.tabs [data-x]{margin-left:auto}
+.var{display:block;width:100%;text-align:left;padding:8px 10px;margin-bottom:6px;font-size:15px;line-height:1.45}.var b{display:block}#tip .var.on{border-color:var(--ink);background:#fff8e0}
+.film{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}#tip .fr{padding:0 0 4px;border:0;background:none;font-size:13px;min-height:0}.fr svg{display:block;width:100%;height:auto;border-radius:5px}
+#tip>.go{width:100%}
+</style>
+<style>
+/* 배치 다섯 가지. 기기 이름이 아니라 지금 창의 크기와 방향만 본다
+   1 폰 세로: 판을 화면 폭 가득, 단추는 바로 아래       2 태블릿 세로: 큰 판 아래에 기록과 설정을 두 칸으로
+   3 폰 가로: 판을 화면 높이 가득, 나머지는 오른쪽에서 따로 스크롤
+   4 태블릿 가로, 노트북: 판과 옆 칸                    5 넓은 모니터: 판, 기록, 설정 세 칸 */
+#play{max-width:calc((100dvh - var(--etc,300px))*.98)}
+#tip{overflow:auto}
+@media(max-aspect-ratio:1/1),(max-width:599px){
+ #tip{position:fixed;inset:auto 8px 8px;max-height:46dvh}
+ #play{min-width:min(100%,300px)}.learn #play{--etc:356px}
+}
+@media(max-width:599px){
+ main{padding:8px 8px 24px;gap:6px}#main>header{gap:4px}#main>header h1{font-size:26px}#main>header button{padding:0 8px}
+ #play{--etc:236px}.who{min-height:40px}.who .dot{width:28px;height:28px}.who strong{font-size:28px}#wrap{gap:5px}#bar{width:9px}
+ #say{min-height:50px;font-size:17px;line-height:1.4}#cA{gap:8px}#why{order:1}#log,#nav,#back,#fork,#review,#graph,#sum,#day{order:2}#log{height:132px}
+ .learn #main{gap:8px}.learn .who{min-height:32px}.learn .who .dot{width:22px;height:22px}.learn .who strong{font-size:22px}#ltext{font-size:17px}#ltext p{margin-bottom:8px}#ltitle{font-size:23px}
+ #end{inset:auto 4% 4%;padding:12px}#end h2{font-size:26px}
+}
+@media(min-width:600px) and (max-aspect-ratio:1/1){
+ main{padding:16px 24px 32px}#play{--etc:400px}#say{font-size:20px}
+ #side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px}#lesson{grid-column:1/-1}.learn #play{--etc:480px}.film{max-width:640px}
+}
+@media(min-width:600px) and (min-aspect-ratio:1001/1000) and (min-height:521px){
+ main{grid-template-columns:minmax(0,1fr) clamp(290px,34vw,360px);grid-template-rows:auto 1fr;gap:12px clamp(16px,2.5vw,32px)}#main>header{grid-column:2;grid-row:1}
+ #play{--etc:126px;grid-column:1;grid-row:1/3;position:sticky;top:10px}#side{grid-column:2}.learn #side{grid-row:1/3}
+ #tip{grid-column:2;grid-row:1/3;margin:-6px;position:sticky;top:8px;max-height:calc(100dvh - 16px)}.film{grid-template-columns:1fr 1fr}
+}
+@media(min-width:600px) and (max-width:1000px) and (min-aspect-ratio:1001/1000) and (min-height:521px){#main>header{flex-wrap:wrap}#main>header span{justify-content:flex-start}}
+@media(min-width:1500px) and (min-aspect-ratio:4/3) and (min-height:760px){
+ main{max-width:1860px;grid-template-columns:minmax(0,1fr) 380px 320px}#side{grid-column:2/4;grid-template-columns:380px 320px;gap:12px 32px}#cB{margin-top:-56px}#lesson{grid-column:1/-1}#ltext{font-size:20px}#log{height:300px}
+}
+@media(min-width:480px) and (min-aspect-ratio:1001/1000) and (max-height:520px){
+ main{height:100dvh;min-height:270px;max-width:none;padding:8px 12px;gap:6px 14px;grid-template:"b h h" auto "b t u" auto "b s s" minmax(0,1fr)/auto minmax(0,1fr) minmax(0,1fr)}
+ #play{display:contents}#wrap{grid-area:b;height:calc(max(100dvh,270px) - 16px);gap:5px}#bar{width:9px}#board{flex:none;height:100%;width:auto}
+ #main>header{grid-area:h;gap:6px}#main>header h1{font-size:23px}#main>header button{padding:0 9px}#main>header span{flex-wrap:nowrap;gap:5px}
+ #top{grid-area:t}#bot{grid-area:u}.who{min-height:36px;padding:2px 8px;border-radius:8px;gap:6px}.who.on{background:var(--deep)}.who .t,.who i{display:none!important}.who strong{margin-left:auto;font-size:24px;min-width:28px}.who .dot{width:22px;height:22px}.who b{font-size:15px}
+ #side{grid-area:s;overflow-y:auto;overscroll-behavior:contain;gap:8px;padding-bottom:8px}#cA{gap:8px}#say{min-height:44px;font-size:16px;line-height:1.35}#log{height:112px}#ltext{font-size:16px;line-height:1.5}#ltext p{margin-bottom:8px}#ltitle{font-size:21px}.learn #lesson{gap:8px}
+ #tip{grid-area:1/2/4/4;max-height:calc(100dvh - 16px);padding:10px}#end{inset:auto 4% 4%;padding:10px}#end h2{font-size:24px}
+}
+@media(min-width:480px) and (max-width:759px) and (min-aspect-ratio:1001/1000) and (max-height:520px){#main>header h1{display:none}#main>header span{justify-content:flex-start}#main>header button{padding:0 7px}.who em{display:none}.who{padding:2px 5px}}
+</style>
+<aside id="tip" aria-label="추천 수 설명" hidden></aside>
+</main>
+<style>
+#course{max-width:1200px;margin:auto;padding:14px 16px 48px}#course h1{font-size:36px}
+#hero{display:grid;gap:10px;margin:18px 0 34px;max-width:640px}#hero p{margin:0;font-size:18px;text-wrap:pretty}#cgo{min-height:54px;font-size:18px}#wrongGo{justify-self:start}
+#parts{display:grid;gap:30px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+#parts h2,#course>h2{font-size:24px}#parts p,#course>p{margin:4px 0 10px;color:var(--soft)}#parts ol{list-style:none;margin:0;padding:0;border-radius:10px;overflow:hidden;background:var(--deep)}
+#parts li+li{border-top:1px solid #e0a92f}#parts li button{width:100%;min-height:48px;border:0;border-radius:0;background:none;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}#parts li button:hover{background:#ffd05a}
+#parts i{font-style:normal;font-size:14px;color:var(--soft);flex:none}#course>h2{margin-top:44px}
+#books{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}#books button{display:grid;gap:4px;text-align:left;padding:14px;align-content:start}#books b{font:800 19px var(--head)}#books span{font-size:15px}
+#books i{font-style:normal;font-size:14px;margin-top:auto;padding-top:14px;background:linear-gradient(var(--go) 0 0) 0 4px/var(--p) 6px no-repeat,linear-gradient(#e0a92f 0 0) 0 4px/100% 6px no-repeat}
+#ops{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}#ops button{padding:0 0 8px;overflow:hidden;display:grid;gap:1px;text-align:center}#ops svg{display:block;width:100%}#ops b{padding-top:6px}#ops span{font-size:14px;color:var(--soft)}
+</style>
+<section id="course" hidden>
+ <header><h1>강의</h1><button id="cclose">홈</button></header>
+ <div id="hero"><button id="day2" class="day"></button><p>판 위에서 직접 두며 배우는 강의입니다. 뒤집기부터 귀와 변, 둘 곳 줄이기, 끝내기, 첫머리까지 이어지고, 틀리면 왜 틀렸는지 바로 알려 줍니다.</p><button id="cgo" class="go"></button><div class="track"><i id="cbar"></i></div><small id="cstat"></small><button id="wrongGo" hidden></button></div>
+ <div id="parts"></div>
+ <h2>문제집</h2><p>엔진끼리 둔 판에서 뽑고 답을 엔진으로 확인한 문제입니다. 끝내기 문제는 끝까지 읽어 확인했습니다.</p><div id="books"></div>
+ <h2>정석 사전</h2><p>이름이 붙은 첫머리 수순입니다. 숫자는 엔진이 본 형세이고, 0에 가까울수록 팽팽합니다.</p><div id="ops"></div>
+</section>
+<style>
+dialog{background:var(--deep);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:20px;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#3a2500b8}
+dialog h2{font-size:28px;margin-bottom:12px}dialog button:not(.go){background:#fff0bf}
+.row{display:grid;gap:6px;margin-bottom:14px}
+.row>span,.row>label{font-weight:600}.row output,.row small{font-weight:400;color:var(--soft);font-size:15px}
+.seg{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+.seg label{position:relative;display:grid;place-items:center;min-height:46px;text-align:center;border:1px solid var(--line);border-radius:8px;cursor:pointer;line-height:1.25;padding:4px}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg label:has(:checked){background:var(--go);color:var(--on);font-weight:600;border-color:var(--go)}
+.seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:#1d1a17}
+#lvs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#lvs button{padding:4px 0;line-height:1.2;display:grid;align-content:center;font-weight:600;min-height:52px}#lvs small{font-weight:400;font-size:13px;color:var(--soft)}#lvs .on{background:var(--go);color:var(--on);border-color:var(--go)}#lvs .on small{color:#ffe08c}
+.two{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog" id="form"><h2 id="dt">새 대국</h2>
+ <div class="row"><span>상대</span><div class="seg" data-k="mode"></div></div>
+ <div class="row ai"><label for="level">난이도 <output id="lvout"></output></label><input type="range" id="level" min="1" max="10" hidden><div id="lvs" role="group" aria-label="난이도"></div><small id="lvrec"></small></div>
+ <div class="row"><span>시간 제한 <small>한 사람마다</small></span><div class="seg" data-k="clock"></div></div>
+ <div class="row"><span>접어 주기</span><div class="seg" data-k="hand"></div><small id="handx"></small></div>
+ <div class="row ai" id="sideRow"><span>내 돌</span><div class="seg" data-k="side"></div></div>
+ <div class="two"><button type="button" id="cancel">취소</button><button class="go" id="start" type="submit">대국 시작</button></div>
+</form></dialog>
+<style>
+#lib{width:min(620px,calc(100vw - 24px))}dialog header{margin-bottom:12px}dialog header h2{margin:0}#lib h2 small{font-family:var(--body);font-weight:400;font-size:16px;color:var(--soft)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.pick{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;background:var(--go);color:var(--on);font-weight:600;cursor:pointer;position:relative}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}.pick:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+#libmsg{min-height:24px;margin:10px 0}#libq,#paste,#nick,#addr{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff8e0;padding:8px 12px;font-size:16px}
+#liblist{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px;max-height:44dvh;overflow:auto}#liblist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#liblist [data-o]{text-align:left;padding:8px 12px}#liblist b,#liblist span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#liblist span{font-size:14px;color:var(--soft)}#liblist .none{display:block;color:var(--soft)}
+#qr{width:min(220px,60vw);margin:0 auto 12px}#qr svg{display:block;width:100%;border-radius:8px}
+</style>
+<dialog id="lib" aria-labelledby="lt"><header><h2 id="lt">기보함 <small id="libn"></small></h2><button id="libx">닫기</button></header>
+ <div class="tools"><label class="pick">기보 파일 불러오기<input type="file" id="file" multiple accept=".txt,.ggf,.sgf,text/plain"></label><button id="keepCur">지금 판 보관</button><button id="saveCur">파일로 저장</button></div>
+ <p id="libmsg" role="status"></p><input id="libq" type="search" placeholder="대국자, 결과로 찾기" aria-label="기보 찾기" hidden>
+ <ul id="liblist"></ul>
+ <details><summary>글로 된 기보 붙여넣기</summary><textarea id="paste" rows="4" placeholder="f5d6c3d3c4…" aria-label="기보 글"></textarea><button id="pasteGo">읽기</button></details>
+</dialog>
+<dialog id="dnet" aria-labelledby="nt"><header><h2 id="nt">함께 두기</h2><button id="nx">닫기</button></header>
+ <div class="row"><label for="nick">내 이름</label><input id="nick" maxlength="8" autocomplete="off"></div>
+ <p id="netx"></p><div id="qr"></div><input id="addr" readonly aria-label="테이블 주소"><p id="invm" role="status"></p>
+ <div class="two"><button id="copy">주소 복사</button><button id="share">보내기</button><button id="nin" class="go">테이블에 앉기</button></div>
+</dialog>
+<dialog id="info" aria-labelledby="it"><header><h2 id="it">게임 정보</h2><button id="ix">닫기</button></header>
+ <p>버전 <span id="ver"></span></p><p>리버시는 19세기 영국에서 나온 놀이입니다. 이 게임의 엔진, 그림, 상대 캐릭터, 강의는 새로 만든 것이며, 엔진은 스스로 둔 대국으로 배웠습니다.</p>
+ <h3>개인정보</h3><p>가입이 없고, 광고와 방문 추적도 없습니다. 전적과 기보, 강의 진도는 이 기기에 저장됩니다. Claude에서 열었을 때는 본인 계정에도 함께 저장됩니다.</p><p>함께 두기를 쓸 때만 인터넷으로 정보를 보냅니다. 적은 이름과 둔 수순이 암호로 잠겨 공개 중계 서버를 지나가고, 테이블 주소를 아는 사람만 읽을 수 있습니다. 두 사람을 바로 잇는 과정에서 상대에게 인터넷 주소(IP)가 보일 수 있습니다.</p>
+ <h3>오픈소스</h3><p>글꼴 함렛과 IBM Plex Sans KR은 SIL Open Font License 1.1을 따릅니다. QR 코드는 qrcode-generator(© 2009 Kazuhiko Arase), 서명은 noble-secp256k1(© 2019 Paul Miller)이며 둘 다 MIT 라이선스입니다.</p><pre>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+</dialog>
+<!--DATA-->
+<script id="app">
+/*APP*/
+</script>
+</body></html>

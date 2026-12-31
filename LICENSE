@@ -1,0 +1,11 @@
+리버시 (Reversi)
+Copyright (c) 2026 leskhe0520. All rights reserved.
+
+이 저장소의 코드, 그림, 상대 캐릭터, 강의, 문제, 평가 자료는 저작권자의 허락 없이 복제, 배포, 판매할 수 없습니다.
+아래 구성품은 각자의 라이선스를 따릅니다.
+
+- vendor/qrcode.js: QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT
+- vendor/secp256k1.js: noble-secp256k1, Copyright (c) 2019 Paul Miller, MIT
+- vendor/fonts: Hahmlet, IBM Plex Sans KR, Shippori Mincho B1, Noto Serif SC, SIL Open Font License 1.1 (같은 폴더의 OFL 파일)
+
+2.0 이전 판은 GPL-3.0으로 공개되었으며, 그 판의 라이선스는 그대로 유효합니다.
